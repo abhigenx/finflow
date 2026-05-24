@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinFlow — Anveetil Trust Portfolio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+:root {
+  --bg: #0f1117;
+  --bg2: #1a1d27;
+  --bg3: #23263a;
+  --bg4: #2d3048;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0f2ff;
+  --text2: #9ca3c4;
+  --text3: #636a8a;
+  --green: #22c55e;
+  --green-dim: #16a34a33;
+  --red: #ef4444;
+  --red-dim: #ef444422;
+  --blue: #60a5fa;
+  --blue-dim: #3b82f622;
+  --amber: #f59e0b;
+  --amber-dim: #f59e0b22;
+  --purple: #a78bfa;
+  --purple-dim: #a78bfa22;
+  --teal: #2dd4bf;
+  --teal-dim: #2dd4bf22;
+  --accent: #22c55e;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+a { color: inherit; text-decoration: none; }
+
+/* ---- Layout ---- */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { width: 220px; flex-shrink: 0; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.main { flex: 1; min-width: 0; overflow-x: hidden; }
+
+/* ---- Sidebar ---- */
+.sb-logo { padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+.sb-logo-mark { display: flex; align-items: center; gap: 10px; }
+.sb-icon { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #16a34a, #0f6e56); display: flex; align-items: center; justify-content: center; }
+.sb-icon i { color: #fff; font-size: 17px; }
+.sb-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.sb-sub { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+.sb-section { padding: 12px 12px 4px; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; }
+.sb-btn { display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; color: var(--text2); margin: 1px 8px; transition: all .15s; border: none; background: transparent; width: calc(100% - 16px); text-align: left; font-family: 'Inter', sans-serif; }
+.sb-btn i { font-size: 16px; }
+.sb-btn:hover { background: var(--bg3); color: var(--text); }
+.sb-btn.on { background: var(--green-dim); color: var(--green); }
+.sb-prop { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: var(--radius-sm); cursor: pointer; margin: 2px 8px; transition: all .15s; border: none; background: transparent; width: calc(100% - 16px); text-align: left; font-family: 'Inter', sans-serif; }
+.sb-prop:hover { background: var(--bg3); }
+.sb-prop.on { background: var(--bg4); }
+.sb-prop-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sb-prop-name { font-size: 12px; font-weight: 500; color: var(--text); }
+.sb-prop-sub { font-size: 10px; color: var(--text3); }
+.sb-add { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-sm); cursor: pointer; margin: 2px 8px; font-size: 11px; color: var(--text3); border: 1px dashed var(--border2); background: transparent; width: calc(100% - 16px); font-family: 'Inter', sans-serif; transition: all .15s; }
+.sb-add:hover { color: var(--text2); border-color: var(--border2); background: var(--bg3); }
+.sb-sync { margin: auto 12px 16px; }
+.sync-btn { display: flex; align-items: center; gap: 7px; width: 100%; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg3); border: 1px solid var(--border2); color: var(--text2); font-size: 12px; cursor: pointer; font-family: 'Inter', sans-serif; transition: all .15s; }
+.sync-btn:hover { background: var(--bg4); color: var(--text); }
+.sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.sync-dot.active { animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+/* ---- Topbar ---- */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.topbar-left h1 { font-size: 16px; font-weight: 600; }
+.topbar-left p { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.sync-time { font-size: 10px; color: var(--text3); }
+.pill { font-size: 10px; padding: 3px 9px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px; }
+.pill-green { background: var(--green-dim); color: var(--green); border: 1px solid #22c55e33; }
+.pill-amber { background: var(--amber-dim); color: var(--amber); border: 1px solid #f59e0b33; }
+.pill-blue { background: var(--blue-dim); color: var(--blue); border: 1px solid #60a5fa33; }
+
+/* ---- Inner tabs ---- */
+.inner-tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 24px; gap: 2px; }
+.itab { font-size: 12px; padding: 10px 14px; cursor: pointer; border: none; background: transparent; color: var(--text3); font-family: 'Inter', sans-serif; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s; }
+.itab:hover { color: var(--text2); }
+.itab.on { color: var(--text); font-weight: 500; border-bottom-color: var(--accent); }
+
+/* ---- Page ---- */
+.page { padding: 20px 24px 32px; display: none; }
+.page.on { display: block; }
+
+/* ---- KPI grid ---- */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.kpi-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.kpi-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.kpi-value { font-size: 22px; font-weight: 600; font-family: 'DM Mono', monospace; color: var(--text); }
+.kpi-sub { font-size: 10px; margin-top: 4px; color: var(--text3); }
+.kpi-pos { color: var(--green); }
+.kpi-neg { color: var(--red); }
+.kpi-inf { color: var(--blue); }
+
+/* ---- Section header ---- */
+.sec-hdr { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.sec-hdr i { font-size: 14px; }
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* ---- Chart ---- */
+.chart-wrap { position: relative; width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 20px; }
+.chart-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; font-size: 11px; color: var(--text2); }
+.chart-legend span { display: flex; align-items: center; gap: 5px; }
+.leg-sq { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+/* ---- Table ---- */
+.tbl-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 20px; }
+.tbl-filter { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.fbtn { font-size: 11px; padding: 4px 12px; border-radius: 20px; cursor: pointer; border: 1px solid var(--border2); background: transparent; color: var(--text2); font-family: 'Inter', sans-serif; transition: all .15s; }
+.fbtn.on { background: var(--green-dim); color: var(--green); border-color: #22c55e33; }
+.tbl-filter input { font-size: 11px; padding: 5px 10px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--border); color: var(--text); font-family: 'Inter', sans-serif; margin-left: auto; outline: none; }
+.tbl-filter input::placeholder { color: var(--text3); }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th { text-align: left; font-size: 10px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--bg3); }
+.num { font-family: 'DM Mono', monospace; text-align: right; }
+.yr-sep td { background: var(--bg3); font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: .08em; text-transform: uppercase; padding: 6px 14px; }
+.tag { font-size: 10px; padding: 2px 8px; border-radius: 20px; }
+.tag-g { background: var(--green-dim); color: var(--green); }
+.tag-r { background: var(--red-dim); color: var(--red); }
+.tag-n { background: var(--bg3); color: var(--text3); }
+.bar-bg { background: var(--bg3); border-radius: 3px; height: 5px; }
+.bar-fill { height: 100%; border-radius: 3px; background: var(--green); }
+
+/* ---- Projection ---- */
+.slider-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 12px; color: var(--text2); background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; }
+input[type=range] { flex: 1; accent-color: var(--accent); }
+.slider-val { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--text); min-width: 32px; }
+.proj-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.ptab { font-size: 11px; padding: 5px 13px; border-radius: 20px; cursor: pointer; border: 1px solid var(--border2); background: transparent; color: var(--text2); font-family: 'Inter', sans-serif; transition: all .15s; }
+.ptab.on { background: var(--green-dim); color: var(--green); border-color: #22c55e33; }
+
+/* ---- Repair log ---- */
+.repair-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.repair-item:last-child { border-bottom: none; }
+.r-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.r-name { flex: 1; color: var(--text); }
+.r-stmt { font-size: 10px; color: var(--text3); min-width: 80px; }
+.r-type { font-size: 10px; padding: 2px 8px; border-radius: 20px; }
+.rt-r { background: var(--red-dim); color: var(--red); }
+.rt-m { background: var(--amber-dim); color: var(--amber); }
+.r-amt { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--text); min-width: 80px; text-align: right; }
+
+/* ---- Status ---- */
+.status-card { background: var(--blue-dim); border: 1px solid #60a5fa33; border-radius: var(--radius); padding: 12px 16px; margin-bottom: 18px; font-size: 12px; color: var(--blue); display: flex; align-items: center; gap: 8px; }
+.status-card i { font-size: 16px; flex-shrink: 0; }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; text-align: center; color: var(--text3); }
+.empty-state i { font-size: 40px; margin-bottom: 12px; }
+.empty-state h3 { font-size: 14px; color: var(--text2); margin-bottom: 6px; }
+
+/* ---- Add property form ---- */
+.add-form { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-top: 20px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { margin-bottom: 14px; }
+.form-group label { font-size: 11px; color: var(--text2); display: block; margin-bottom: 5px; }
+.form-group input, .form-group select { width: 100%; padding: 8px 12px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-sm); color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif; outline: none; transition: border .15s; }
+.form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+.form-group select option { background: var(--bg3); }
+.save-btn { padding: 9px 20px; background: var(--green); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; font-family: 'Inter', sans-serif; }
+.cancel-btn { padding: 9px 16px; background: transparent; color: var(--text2); border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; margin-left: 8px; }
+
+/* ---- Toast ---- */
+.toast-zone { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 12px 16px; font-size: 12px; color: var(--text); display: flex; align-items: center; gap: 8px; max-width: 340px; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: slideIn .3s ease; }
+.toast i { font-size: 16px; flex-shrink: 0; }
+.toast.success i { color: var(--green); }
+.toast.info i { color: var(--blue); }
+@keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ---- Responsive ---- */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .topbar { padding: 12px 16px; }
+  .page { padding: 14px 16px 24px; }
+  .inner-tabs { padding: 0 16px; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="toast-zone" id="toastZone"></div>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-mark">
+        <div class="sb-icon"><i class="ti ti-home-2"></i></div>
+        <div>
+          <div class="sb-title">FinFlow</div>
+          <div class="sb-sub">Anveetil Trust</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sb-section">Portfolio</div>
+    <button class="sb-btn on" onclick="setView('overview')"><i class="ti ti-layout-dashboard"></i>Overview</button>
+    <button class="sb-btn" onclick="setView('charts')"><i class="ti ti-chart-bar"></i>Charts</button>
+    <button class="sb-btn" onclick="setView('projection')"><i class="ti ti-trending-up"></i>20-yr projection</button>
+
+    <div class="sb-section" style="margin-top:8px;">Properties</div>
+    <button class="sb-prop on" id="propBtn0" onclick="selectProp(0,this)">
+      <div class="sb-prop-dot" style="background:#22c55e;"></div>
+      <div><div class="sb-prop-name">9 Morgan St</div><div class="sb-prop-sub">Port Lincoln</div></div>
+    </button>
+    <button class="sb-prop" id="propBtn1" onclick="selectProp(1,this)">
+      <div class="sb-prop-dot" style="background:#60a5fa;"></div>
+      <div><div class="sb-prop-name">111 Natimuk Rd</div><div class="sb-prop-sub">Horsham</div></div>
+    </button>
+    <button class="sb-add" id="addPropBtn" onclick="setView('add')"><i class="ti ti-plus" style="font-size:14px;"></i> Add property</button>
+
+    <div class="sb-sync">
+      <div class="sync-time" id="syncTimeSb" style="font-size:10px;color:var(--text3);margin-bottom:6px;padding:0 4px;">Not yet synced</div>
+      <button class="sync-btn" onclick="doSync()">
+        <div class="sync-dot" id="syncDotSb"></div>
+        <i class="ti ti-refresh" id="syncIconSb"></i>
+        Sync Gmail
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 id="topTitle">Portfolio Overview</h1>
+        <p id="topSub">Anveetil Trust · 2 active properties · Robin Hood RE + Harcourts</p>
+      </div>
+      <div class="topbar-right">
+        <span class="sync-time" id="syncTimeTop">Last synced: never</span>
+        <span class="pill pill-green" id="gmailPill"><i class="ti ti-brand-gmail"></i> Gmail connected</span>
+      </div>
+    </div>
+
+    <!-- Inner tabs (shown for property views) -->
+    <div class="inner-tabs" id="innerTabsBar" style="display:none;">
+      <button class="itab on" onclick="setInner('overview',this)">Overview</button>
+      <button class="itab" onclick="setInner('statements',this)">Statements</button>
+      <button class="itab" onclick="setInner('charts',this)">Charts</button>
+      <button class="itab" onclick="setInner('expenses',this)">Expenses</button>
+      <button class="itab" onclick="setInner('projection',this)">20-yr projection</button>
+    </div>
+
+    <!-- ======================== PORTFOLIO OVERVIEW ======================== -->
+    <div class="page on" id="view-overview">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Total properties</div><div class="kpi-value">2</div><div class="kpi-sub kpi-inf">active</div></div>
+        <div class="kpi-card"><div class="kpi-label">Portfolio income</div><div class="kpi-value" id="pf-inc">—</div><div class="kpi-sub kpi-pos">combined gross</div></div>
+        <div class="kpi-card"><div class="kpi-label">Portfolio expenses</div><div class="kpi-value" id="pf-exp">—</div><div class="kpi-sub kpi-neg">all costs</div></div>
+        <div class="kpi-card"><div class="kpi-label">Portfolio net</div><div class="kpi-value" id="pf-net" style="color:var(--green);">—</div><div class="kpi-sub kpi-pos">received</div></div>
+        <div class="kpi-card"><div class="kpi-label">Est. annual income</div><div class="kpi-value">$56.2k</div><div class="kpi-sub">at current rates</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total statements</div><div class="kpi-value">23</div><div class="kpi-sub kpi-inf">from Gmail</div></div>
+      </div>
+
+      <div class="sec-hdr"><i class="ti ti-buildings"></i>Properties at a glance</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;" id="propCards"></div>
+
+      <div class="sec-hdr"><i class="ti ti-chart-bar"></i>Combined income vs expenses — all statements</div>
+      <div class="chart-legend">
+        <span><span class="leg-sq" style="background:#22c55e;"></span>Income</span>
+        <span><span class="leg-sq" style="background:#ef4444;"></span>Total expenses</span>
+        <span><span class="leg-sq" style="background:#60a5fa;"></span>Net flow</span>
+      </div>
+      <div class="chart-wrap" style="padding-bottom:4px;">
+        <div style="position:relative;height:240px;"><canvas id="pfChart" role="img" aria-label="Portfolio income vs expenses chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ======================== PROPERTY VIEW ======================== -->
+    <div class="page" id="view-property">
+      <!-- inner: overview -->
+      <div id="inner-overview">
+        <div class="kpi-grid" id="prop-kpis"></div>
+        <div id="prop-status-banner"></div>
+        <div class="sec-hdr"><i class="ti ti-chart-bar"></i>Income vs expenses</div>
+        <div class="chart-legend">
+          <span><span class="leg-sq" style="background:#22c55e;"></span>Income</span>
+          <span><span class="leg-sq" style="background:#ef4444;"></span>Expenses</span>
+          <span><span class="leg-sq" style="background:#60a5fa;"></span>Net</span>
+        </div>
+        <div class="chart-wrap"><div style="position:relative;height:220px;"><canvas id="propChart" role="img" aria-label="Property income vs expenses chart"></canvas></div></div>
+        <div class="sec-hdr"><i class="ti ti-list"></i>Recent statements</div>
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Date</th><th style="text-align:right;">Income</th><th style="text-align:right;">Expenses</th><th style="text-align:right;">Net</th><th>Type</th></tr></thead><tbody id="recentTbody"></tbody></table></div>
+      </div>
+      <!-- inner: statements -->
+      <div id="inner-statements" style="display:none;">
+        <div class="tbl-wrap">
+          <div class="tbl-filter">
+            <button class="fbtn on" onclick="sfilt('all',this)">All</button>
+            <button class="fbtn" onclick="sfilt('2025',this)">2025</button>
+            <button class="fbtn" onclick="sfilt('2026',this)">2026</button>
+            <input id="stmtSearch" placeholder="Search…" oninput="renderStmts()">
+          </div>
+          <table><thead><tr><th style="width:38px;">#</th><th>Date</th><th style="text-align:right;">Income</th><th style="text-align:right;">Expenses</th><th style="text-align:right;">Net</th><th style="text-align:right;">Ratio</th><th>Bar</th><th>Type</th></tr></thead><tbody id="stmtTbody"></tbody></table>
+        </div>
+        <div style="font-size:10px;color:var(--text3);padding:8px 0;" id="stmtFoot"></div>
+      </div>
+      <!-- inner: charts -->
+      <div id="inner-charts" style="display:none;">
+        <div class="sec-hdr"><i class="ti ti-chart-line"></i>Net received per statement</div>
+        <div class="chart-wrap"><div style="position:relative;height:200px;"><canvas id="netLineChart" role="img" aria-label="Net received line chart"></canvas></div></div>
+        <div class="divider"></div>
+        <div class="sec-hdr"><i class="ti ti-chart-donut"></i>Expense breakdown</div>
+        <div style="display:grid;grid-template-columns:180px 1fr;gap:20px;align-items:center;">
+          <div style="position:relative;height:180px;"><canvas id="pieChart" role="img" aria-label="Expense breakdown donut"></canvas></div>
+          <div id="pieLegend" style="font-size:12px;"></div>
+        </div>
+      </div>
+      <!-- inner: expenses -->
+      <div id="inner-expenses" style="display:none;">
+        <div class="sec-hdr"><i class="ti ti-tools"></i>Stacked expense breakdown — management vs repairs vs maintenance</div>
+        <div class="chart-legend" id="expLegend"></div>
+        <div class="chart-wrap"><div style="position:relative;height:240px;"><canvas id="expChart" role="img" aria-label="Stacked expense breakdown chart"></canvas></div></div>
+        <div class="divider"></div>
+        <div class="sec-hdr"><i class="ti ti-receipt"></i>Repair & maintenance log</div>
+        <div class="tbl-wrap" id="repairLog"></div>
+      </div>
+      <!-- inner: projection -->
+      <div id="inner-projection" style="display:none;">
+        <div class="kpi-grid" id="proj-kpis"></div>
+        <div class="slider-row">
+          <span>Growth rate:</span>
+          <input type="range" id="growthSlider" min="1" max="8" value="3" step="1" oninput="updateGrowth()">
+          <span class="slider-val" id="growthVal">3%</span>
+        </div>
+        <div class="proj-tabs">
+          <button class="ptab on" onclick="setPT('net',this)">Annual net</button>
+          <button class="ptab" onclick="setPT('cum',this)">Cumulative</button>
+          <button class="ptab" onclick="setPT('both',this)">Income vs expense</button>
+        </div>
+        <div class="chart-wrap"><div style="position:relative;height:240px;"><canvas id="projChart" role="img" aria-label="20-year projection chart"></canvas></div></div>
+        <div style="font-size:10px;color:var(--text3);">Based on actual rental data · adjustable growth rate · expense ratio held constant</div>
+      </div>
+    </div>
+
+    <!-- ======================== CHARTS VIEW ======================== -->
+    <div class="page" id="view-charts">
+      <div class="sec-hdr"><i class="ti ti-chart-bar"></i>Income vs expenses — month by month (both properties)</div>
+      <div class="chart-legend">
+        <span><span class="leg-sq" style="background:#22c55e;"></span>Port Lincoln income</span>
+        <span><span class="leg-sq" style="background:#16a34a;opacity:.5;"></span>Port Lincoln expenses</span>
+        <span><span class="leg-sq" style="background:#60a5fa;"></span>Horsham income</span>
+        <span><span class="leg-sq" style="background:#3b82f6;opacity:.5;"></span>Horsham expenses</span>
+        <span><span class="leg-sq" style="background:#a78bfa;"></span>Combined net</span>
+      </div>
+      <div class="chart-wrap"><div style="position:relative;height:260px;"><canvas id="monthlyChart" role="img" aria-label="Monthly income vs expenses for both properties"></canvas></div></div>
+      <div class="divider"></div>
+      <div class="sec-hdr"><i class="ti ti-arrows-exchange"></i>Year on year comparison</div>
+      <div class="chart-wrap"><div style="position:relative;height:220px;"><canvas id="yoyChart" role="img" aria-label="Year on year comparison chart"></canvas></div></div>
+    </div>
+
+    <!-- ======================== PROJECTION VIEW ======================== -->
+    <div class="page" id="view-projection">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Port Lincoln base annual</div><div class="kpi-value">$24.9k</div><div class="kpi-sub">$480/wk</div></div>
+        <div class="kpi-card"><div class="kpi-label">Horsham base annual</div><div class="kpi-value">$20.8k</div><div class="kpi-sub">$400/wk</div></div>
+        <div class="kpi-card"><div class="kpi-label">Combined yr 10 net</div><div class="kpi-value" id="pf-y10">—</div><div class="kpi-sub kpi-pos">projected</div></div>
+        <div class="kpi-card"><div class="kpi-label">Combined yr 20 net</div><div class="kpi-value" id="pf-y20">—</div><div class="kpi-sub kpi-pos">projected</div></div>
+        <div class="kpi-card"><div class="kpi-label">20-yr cumulative</div><div class="kpi-value" id="pf-cum">—</div><div class="kpi-sub kpi-pos">total wealth</div></div>
+      </div>
+      <div class="slider-row">
+        <span>Growth rate:</span>
+        <input type="range" id="pfGrowthSlider" min="1" max="8" value="3" step="1" oninput="updatePfGrowth()">
+        <span class="slider-val" id="pfGrowthVal">3%</span>
+      </div>
+      <div class="proj-tabs">
+        <button class="ptab on" onclick="setPfPT('net',this)" id="pfPTbtn0">Combined net</button>
+        <button class="ptab" onclick="setPfPT('cum',this)" id="pfPTbtn1">Cumulative</button>
+        <button class="ptab" onclick="setPfPT('split',this)" id="pfPTbtn2">By property</button>
+      </div>
+      <div class="chart-wrap"><div style="position:relative;height:260px;"><canvas id="pfProjChart" role="img" aria-label="Portfolio 20-year projection"></canvas></div></div>
+    </div>
+
+    <!-- ======================== ADD PROPERTY ======================== -->
+    <div class="page" id="view-add">
+      <div class="empty-state" id="addEmpty">
+        <i class="ti ti-building-plus"></i>
+        <h3>Add a new investment property</h3>
+        <p style="font-size:12px;margin-bottom:16px;">Fill in the details and Claude will search your Gmail for matching statements automatically.</p>
+        <button class="save-btn" onclick="showAddForm()"><i class="ti ti-plus"></i> Add property</button>
+      </div>
+      <div class="add-form" id="addFormEl" style="display:none;">
+        <div class="sec-hdr"><i class="ti ti-building"></i>Property details</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Street address</label><input id="fa-addr" placeholder="e.g. 55 King St"></div>
+          <div class="form-group"><label>Suburb</label><input id="fa-suburb" placeholder="e.g. Ballarat"></div>
+          <div class="form-group"><label>State</label><select id="fa-state"><option>VIC</option><option>NSW</option><option>QLD</option><option>SA</option><option>WA</option><option>TAS</option><option>NT</option><option>ACT</option></select></div>
+          <div class="form-group"><label>Weekly rent ($)</label><input id="fa-rent" type="number" placeholder="e.g. 450"></div>
+        </div>
+        <div class="sec-hdr" style="margin-top:4px;"><i class="ti ti-user"></i>Agent details</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Agency name</label><input id="fa-agent" placeholder="e.g. Ray White Ballarat"></div>
+          <div class="form-group"><label>Agent email domain</label><input id="fa-email" placeholder="e.g. raywhite.com"></div>
+          <div class="form-group"><label>Agent name</label><input id="fa-aname" placeholder="e.g. Sarah Jones"></div>
+          <div class="form-group"><label>Agent phone</label><input id="fa-aphone" placeholder="e.g. 0412 345 678"></div>
+        </div>
+        <button class="save-btn" onclick="saveNewProp()"><i class="ti ti-check"></i> Save & scan Gmail</button>
+        <button class="cancel-btn" onclick="cancelAdd()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────
+const fmt2 = v => '$' + Math.abs(v).toLocaleString('en-AU', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtK = v => { const a = Math.abs(v); if (a>=1000000) return (v<0?'-':'')+'$'+(a/1e6).toFixed(2)+'M'; if (a>=1000) return (v<0?'-':'')+'$'+(a/1000).toFixed(1)+'k'; return (v<0?'-':'')+'$'+Math.round(a); };
+
+const PL = {
+  id:0, name:'9 Morgan St', suburb:'Port Lincoln', state:'SA', agent:'Robin Hood Real Estate',
+  agentContact:'Karlene Magnay · 0478 533 737', color:'#22c55e', rentPw:480, tenant:'Active — since May 2025',
+  statements:[
+    {n:1,  date:'28 May 2025', year:'2025', income:8418.00, exp:7456.31, net:961.69,  mgmt:580.81, admin:59.50, letting:241.00, repair:6575.00, tag:'r', tagL:'Changeover'},
+    {n:2,  date:'15 Jun 2025', year:'2025', income:1040.00, exp:80.06,   net:959.94,  mgmt:72.80,  admin:7.26,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:3,  date:'30 Jun 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:4,  date:'15 Jul 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:5,  date:'28 Jul 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:6,  date:'15 Aug 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:7,  date:'28 Aug 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:8,  date:'15 Sep 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:9,  date:'29 Sep 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:10, date:'15 Oct 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:11, date:'28 Oct 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:12, date:'15 Nov 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:13, date:'28 Nov 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:14, date:'16 Dec 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:15, date:'28 Dec 2025', year:'2025', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:16, date:'15 Jan 2026', year:'2026', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:17, date:'28 Jan 2026', year:'2026', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:18, date:'1 Mar 2026',  year:'2026', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:19, date:'15 Mar 2026', year:'2026', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:20, date:'28 Mar 2026', year:'2026', income:1040.00, exp:80.08,   net:959.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:0,       tag:'n', tagL:'Regular'},
+    {n:21, date:'15 Apr 2026', year:'2026', income:1040.00, exp:102.08,  net:937.92,  mgmt:72.80,  admin:7.28,  letting:0,      repair:22.00,   tag:'n', tagL:'Minor repair'},
+    {n:22, date:'28 Apr 2026', year:'2026', income:1062.85, exp:81.82,   net:981.03,  mgmt:74.02,  admin:7.80,  letting:0,      repair:0,       tag:'g', tagL:'Best net'},
+    {n:23, date:'2 May 2026',  year:'2026', income:540.00,  exp:41.58,   net:498.42,  mgmt:36.30,  admin:5.28,  letting:0,      repair:0,       tag:'n', tagL:'Part period'},
+  ],
+  repairs:[
+    {name:'EP Locksmiths — x2 keys cut',                      stmt:1, date:'May 2025', cat:'maintenance', amt:38.50},
+    {name:'EP Locksmiths — re-key locks & replace locks',     stmt:1, date:'May 2025', cat:'repairs',     amt:312.00},
+    {name:'Kerry Rammers — painting',                          stmt:1, date:'May 2025', cat:'repairs',     amt:2200.00},
+    {name:'Lincoln Commercial Cleaners — carpet & windows',   stmt:1, date:'May 2025', cat:'maintenance', amt:880.00},
+    {name:"Paulys Pest Management — termite treatment",        stmt:1, date:'May 2025', cat:'maintenance', amt:3145.00},
+    {name:'Maintenance / repair work',                         stmt:21,date:'Apr 2026', cat:'repairs',     amt:22.00},
+  ]
+};
+
+const HM = {
+  id:1, name:'111 Natimuk Rd', suburb:'Horsham', state:'VIC', agent:'Harcourts Horsham',
+  agentContact:'Olivia Treacy · olivia.treacy@harcourts.com.au', color:'#60a5fa', rentPw:400,
+  tenant:'New — Georgia & Nathan Cook, started 7 Apr 2026', statements:[], repairs:[]
+};
+
+let PROPS = [PL, HM];
+let curProp = 0;
+let curInner = 'overview';
+let sYearFilt = 'all';
+let projType = 'net', pfProjType = 'net';
+let growthRate = 3, pfGrowthRate = 3;
+let charts = {};
+let curView = 'overview';
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────
+function setView(v) {
+  curView = v;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.sb-btn').forEach(b => b.classList.remove('on'));
+  document.getElementById('innerTabsBar').style.display = 'none';
+
+  if (v === 'overview') {
+    document.getElementById('view-overview').classList.add('on');
+    document.querySelector('.sb-btn[onclick="setView(\'overview\')"]').classList.add('on');
+    document.getElementById('topTitle').textContent = 'Portfolio Overview';
+    document.getElementById('topSub').textContent = 'Anveetil Trust · 2 active properties · Robin Hood RE + Harcourts';
+    renderPortfolio();
+  } else if (v === 'property') {
+    document.getElementById('view-property').classList.add('on');
+    document.getElementById('innerTabsBar').style.display = 'flex';
+    const p = PROPS[curProp];
+    document.getElementById('topTitle').textContent = p.name + ', ' + p.suburb;
+    document.getElementById('topSub').textContent = p.agent + ' · ' + p.agentContact;
+    setInner(curInner, document.querySelector('.itab.on'));
+  } else if (v === 'charts') {
+    document.getElementById('view-charts').classList.add('on');
+    document.querySelector('.sb-btn[onclick="setView(\'charts\')"]').classList.add('on');
+    document.getElementById('topTitle').textContent = 'Portfolio Charts';
+    document.getElementById('topSub').textContent = 'Monthly & year-on-year · both properties';
+    renderPortfolioCharts();
+  } else if (v === 'projection') {
+    document.getElementById('view-projection').classList.add('on');
+    document.querySelector('.sb-btn[onclick="setView(\'projection\')"]').classList.add('on');
+    document.getElementById('topTitle').textContent = '20-Year Projection';
+    document.getElementById('topSub').textContent = 'Combined portfolio forecast · Anveetil Trust';
+    buildPfProjection();
+  } else if (v === 'add') {
+    document.getElementById('view-add').classList.add('on');
+    document.getElementById('topTitle').textContent = 'Add Property';
+    document.getElementById('topSub').textContent = 'Connect a new investment property';
+  }
+}
+
+function selectProp(idx, el) {
+  curProp = idx; curInner = 'overview';
+  document.querySelectorAll('.sb-prop').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.itab').forEach((b,i)=>{ b.classList.toggle('on', i===0); });
+  setView('property');
+}
+
+function setInner(tab, el) {
+  curInner = tab;
+  ['overview','statements','charts','expenses','projection'].forEach(t => {
+    document.getElementById('inner-'+t).style.display = t===tab ? 'block' : 'none';
+  });
+  if (el) { document.querySelectorAll('.itab').forEach(b=>b.classList.remove('on')); el.classList.add('on'); }
+  destroyCharts(['propChart','netLineChart','pieChart','expChart','projChart']);
+  const p = PROPS[curProp];
+  if (tab==='overview') renderPropOverview(p);
+  else if (tab==='statements') renderStmts();
+  else if (tab==='charts') renderPropCharts(p);
+  else if (tab==='expenses') renderExpenses(p);
+  else if (tab==='projection') buildProjection(p);
+}
+
+function destroyCharts(ids) { ids.forEach(id=>{ if(charts[id]){charts[id].destroy();delete charts[id];} }); }
+function sfilt(y,el){ sYearFilt=y; document.querySelectorAll('.tbl-filter .fbtn').forEach(b=>b.classList.remove('on')); el.classList.add('on'); renderStmts(); }
+function setPT(t,el){ projType=t; document.querySelectorAll('.proj-tabs .ptab').forEach(b=>b.classList.remove('on')); el.classList.add('on'); buildProjection(PROPS[curProp]); }
+function setPfPT(t,el){ pfProjType=t; document.querySelectorAll('#view-projection .proj-tabs .ptab').forEach(b=>b.classList.remove('on')); el.classList.add('on'); buildPfProjection(); }
+function updateGrowth(){ growthRate=parseInt(document.getElementById('growthSlider').value); document.getElementById('growthVal').textContent=growthRate+'%'; destroyCharts(['projChart']); buildProjection(PROPS[curProp]); }
+function updatePfGrowth(){ pfGrowthRate=parseInt(document.getElementById('pfGrowthSlider').value); document.getElementById('pfGrowthVal').textContent=pfGrowthRate+'%'; destroyCharts(['pfProjChart']); buildPfProjection(); }
+
+// ─── PORTFOLIO OVERVIEW ─────────────────────────────────────────────
+function renderPortfolio() {
+  const totInc = PROPS.reduce((a,p)=>a+p.statements.reduce((b,s)=>b+s.income,0),0);
+  const totExp = PROPS.reduce((a,p)=>a+p.statements.reduce((b,s)=>b+s.exp,0),0);
+  const totNet = totInc - totExp;
+  document.getElementById('pf-inc').textContent = fmtK(totInc);
+  document.getElementById('pf-exp').textContent = fmtK(totExp);
+  document.getElementById('pf-net').textContent = fmtK(totNet);
+
+  document.getElementById('propCards').innerHTML = PROPS.map((p,i)=>{
+    const inc=p.statements.reduce((a,s)=>a+s.income,0);
+    const exp=p.statements.reduce((a,s)=>a+s.exp,0);
+    const net=inc-exp;
+    return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;" onclick="selectProp(${i},document.getElementById('propBtn${i}'))">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <div style="width:10px;height:10px;border-radius:50%;background:${p.color};flex-shrink:0;"></div>
+        <div><div style="font-size:13px;font-weight:600;">${p.name}, ${p.suburb}</div><div style="font-size:10px;color:var(--text3);">${p.agent}</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:11px;">
+        <div><div style="color:var(--text3);margin-bottom:2px;">Income</div><div style="font-family:'DM Mono',monospace;color:var(--green);">${fmtK(inc)||'—'}</div></div>
+        <div><div style="color:var(--text3);margin-bottom:2px;">Expenses</div><div style="font-family:'DM Mono',monospace;color:var(--red);">${fmtK(exp)||'—'}</div></div>
+        <div><div style="color:var(--text3);margin-bottom:2px;">Net</div><div style="font-family:'DM Mono',monospace;color:${net>0?'var(--green)':'var(--red)'};">${p.statements.length?fmtK(net):'Awaiting'}</div></div>
+      </div>
+      <div style="margin-top:10px;font-size:10px;color:var(--text3);">${p.statements.length} statements · $${p.rentPw}/wk · ${p.tenant}</div>
+    </div>`;
+  }).join('');
+
+  destroyCharts(['pfChart']);
+  const all=[...PL.statements,...HM.statements].sort((a,b)=>a.n-b.n);
+  const labels=PL.statements.map(s=>'#'+s.n);
+  const pfInc=PL.statements.map(s=>s.income);
+  const pfExp=PL.statements.map(s=>s.exp);
+  const pfNet=PL.statements.map(s=>s.net);
+  const ctx=document.getElementById('pfChart').getContext('2d');
+  charts.pfChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[
+    {label:'Income',data:pfInc,backgroundColor:'#22c55e44',borderColor:'#22c55e',borderWidth:1.5,borderRadius:3,order:2},
+    {label:'Expenses',data:pfExp,backgroundColor:'#ef444444',borderColor:'#ef4444',borderWidth:1.5,borderRadius:3,order:2},
+    {label:'Net',data:pfNet,type:'line',borderColor:'#60a5fa',backgroundColor:'transparent',borderWidth:2,borderDash:[4,2],pointRadius:2,fill:false,tension:0.4,order:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt2(c.raw)}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#666',callback:(_,i)=>i%5===0?'#'+(i+1):''},border:{display:false}},
+      y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{font:{size:10},color:'#666',callback:v=>fmtK(v)},border:{display:false}}}}});
+}
+
+// ─── PROPERTY OVERVIEW ──────────────────────────────────────────────
+function renderPropOverview(p) {
+  const s=p.statements;
+  const totInc=s.reduce((a,r)=>a+r.income,0);
+  const totExp=s.reduce((a,r)=>a+r.exp,0);
+  const totNet=totInc-totExp;
+  const ratio=totInc>0?((totExp/totInc)*100).toFixed(1)+'%':'—';
+  document.getElementById('prop-kpis').innerHTML=`
+    <div class="kpi-card"><div class="kpi-label">Statements</div><div class="kpi-value">${s.length}</div><div class="kpi-sub kpi-inf">from Gmail</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total income</div><div class="kpi-value">${s.length?fmtK(totInc):'—'}</div><div class="kpi-sub kpi-pos">gross rent</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total expenses</div><div class="kpi-value">${s.length?fmtK(totExp):'—'}</div><div class="kpi-sub kpi-neg">all costs</div></div>
+    <div class="kpi-card"><div class="kpi-value" style="color:var(--green);">${s.length?fmtK(totNet):'—'}</div><div class="kpi-label">Net received</div><div class="kpi-sub kpi-pos">to account</div></div>
+    <div class="kpi-card"><div class="kpi-label">Expense ratio</div><div class="kpi-value">${ratio}</div><div class="kpi-sub">avg</div></div>
+    <div class="kpi-card"><div class="kpi-label">Est. annual</div><div class="kpi-value">${fmtK(p.rentPw*52)}</div><div class="kpi-sub">$${p.rentPw}/wk</div></div>`;
+
+  document.getElementById('prop-status-banner').innerHTML = s.length===0
+    ? `<div class="status-card"><i class="ti ti-info-circle"></i>Tenants started 7 Apr 2026 — first Harcourts statement expected soon. Hit Sync Gmail to check.</div>` : '';
+
+  if (s.length) {
+    destroyCharts(['propChart']);
+    const ctx=document.getElementById('propChart').getContext('2d');
+    charts.propChart=new Chart(ctx,{type:'bar',data:{labels:s.map(r=>'#'+r.n),datasets:[
+      {label:'Income',data:s.map(r=>r.income),backgroundColor:p.color+'44',borderColor:p.color,borderWidth:1.5,borderRadius:3,order:2},
+      {label:'Expenses',data:s.map(r=>r.exp),backgroundColor:'#ef444444',borderColor:'#ef4444',borderWidth:1.5,borderRadius:3,order:2},
+      {label:'Net',data:s.map(r=>r.net),type:'line',borderColor:'#a78bfa',backgroundColor:'transparent',borderWidth:2,borderDash:[4,2],pointRadius:2,fill:false,tension:0.4,order:1}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt2(c.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#666',callback:(_,i)=>i%5===0?'#'+(i+1):''},border:{display:false}},
+        y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{font:{size:10},color:'#666',callback:v=>fmtK(v)},border:{display:false}}}}});
+  } else {
+    document.getElementById('propChart').parentElement.parentElement.innerHTML='<div class="empty-state"><i class="ti ti-chart-off"></i><h3>No data yet</h3><p style="font-size:12px;">Charts will appear once the first statement arrives.</p></div>';
+  }
+
+  const recent=[...s].reverse().slice(0,5);
+  document.getElementById('recentTbody').innerHTML = recent.length
+    ? recent.map(r=>`<tr><td style="color:var(--text3);font-size:10px;">#${r.n}</td><td style="color:var(--text2);">${r.date}</td><td class="num">${fmt2(r.income)}</td><td class="num kpi-neg">${fmt2(r.exp)}</td><td class="num" style="color:var(--green);font-weight:500;">${fmt2(r.net)}</td><td><span class="tag tag-${r.tag}">${r.tagL}</span></td></tr>`).join('')
+    : '<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:24px;">No statements yet</td></tr>';
+}
+
+// ─── STATEMENTS TAB ─────────────────────────────────────────────────
+function renderStmts() {
+  const p=PROPS[curProp]; const s=p.statements;
+  const q=(document.getElementById('stmtSearch')||{value:''}).value.toLowerCase();
+  const rows=s.filter(r=>{ if(sYearFilt!=='all'&&r.year!==sYearFilt) return false; if(q&&!r.date.toLowerCase().includes(q)&&!String(r.n).includes(q)) return false; return true; });
+  const maxNet=Math.max(...s.map(r=>r.net),1);
+  let html='',lastY='';
+  rows.forEach(r=>{
+    if(r.year!==lastY){html+=`<tr class="yr-sep"><td colspan="8">${r.year}</td></tr>`;lastY=r.year;}
+    const bw=Math.max(0,Math.round((r.net/maxNet)*100));
+    html+=`<tr><td style="color:var(--text3);font-size:10px;">#${r.n}</td><td style="color:var(--text2);">${r.date}</td><td class="num">${fmt2(r.income)}</td><td class="num kpi-neg">${fmt2(r.exp)}</td><td class="num" style="color:var(--green);font-weight:500;">${fmt2(r.net)}</td><td class="num" style="color:var(--text3);">${((r.exp/r.income)*100).toFixed(0)}%</td><td style="min-width:60px;"><div class="bar-bg"><div class="bar-fill" style="width:${bw}%;"></div></div></td><td><span class="tag tag-${r.tag}">${r.tagL}</span></td></tr>`;
+  });
+  if(!rows.length) html='<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:24px;">No statements match</td></tr>';
+  document.getElementById('stmtTbody').innerHTML=html;
+  document.getElementById('stmtFoot').textContent=`${rows.length} of ${s.length} statements · ${p.agent}`;
+}
+
+// ─── CHARTS TAB ─────────────────────────────────────────────────────
+function renderPropCharts(p) {
+  const s=p.statements;
+  if(!s.length) return;
+  destroyCharts(['netLineChart','pieChart']);
+  const c2=document.getElementById('netLineChart').getContext('2d');
+  charts.netLineChart=new Chart(c2,{type:'line',data:{labels:s.map(r=>'#'+r.n),datasets:[{label:'Net',data:s.map(r=>r.net),borderColor:p.color,backgroundColor:p.color+'22',fill:true,tension:0.4,borderWidth:2,pointRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Net: '+fmt2(c.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#666',callback:(_,i)=>i%5===0?'#'+(i+1):''},border:{display:false}},
+        y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{font:{size:10},color:'#666',callback:v=>fmtK(v)},border:{display:false}}}}});
+
+  const pC=['#22c55e','#60a5fa','#ef4444','#f59e0b','#a78bfa'];
+  const pL=p.id===0?['Management','Changeover/Letting','Admin','Repairs','Maintenance']:['Management','Letting','Admin','Maintenance','Other'];
+  const pV=p.id===0?[38,3,1,34,24]:[55,20,10,10,5];
+  const c3=document.getElementById('pieChart').getContext('2d');
+  charts.pieChart=new Chart(c3,{type:'doughnut',data:{labels:pL,datasets:[{data:pV,backgroundColor:pC,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}});
+  document.getElementById('pieLegend').innerHTML=pL.map((l,i)=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="width:10px;height:10px;border-radius:3px;background:${pC[i]};flex-shrink:0;"></span><span style="color:var(--text2);">${l}</span><span style="margin-left:auto;font-family:'DM Mono',monospace;font-weight:500;">${pV[i]}%</span></div>`).join('');
+}
+
+// ─── EXPENSES TAB ────────────────────────────────────────────────────
+function renderExpenses(p) {
+  const s=p.statements;
+  if(!s.length){document.getElementById('expChart').parentElement.parentElement.innerHTML='<div class="empty-state"><i class="ti ti-tools"></i><h3>No expense data yet</h3></div>';return;}
+  destroyCharts(['expChart']);
+  const labels=s.map(r=>'#'+r.n);
+  document.getElementById('expLegend').innerHTML=[['#22c55e','Income'],['#60a5fa','Management fee'],['#f59e0b','Admin fee'],['#a78bfa','Letting fee'],['#ef4444','Repairs & maintenance']].map(([c,l])=>`<span><span class="leg-sq" style="background:${c};"></span>${l}</span>`).join('');
+  const ctx=document.getElementById('expChart').getContext('2d');
+  charts.expChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[
+    {label:'Income',data:s.map(r=>r.income),backgroundColor:'#22c55e33',borderColor:'#22c55e',borderWidth:1.5,borderRadius:3,stack:'inc',order:2},
+    {label:'Management fee',data:s.map(r=>r.mgmt),backgroundColor:'#60a5fa88',borderColor:'#60a5fa',borderWidth:1,stack:'exp',order:2},
+    {label:'Admin fee',data:s.map(r=>r.admin),backgroundColor:'#f59e0b88',borderColor:'#f59e0b',borderWidth:1,stack:'exp',order:2},
+    {label:'Letting fee',data:s.map(r=>r.letting),backgroundColor:'#a78bfa88',borderColor:'#a78bfa',borderWidth:1,stack:'exp',order:2},
+    {label:'Repairs & maintenance',data:s.map(r=>r.repair),backgroundColor:'#ef444488',borderColor:'#ef4444',borderWidth:1,stack:'exp',order:2},
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt2(c.raw||0)}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#666',callback:(_,i)=>i%5===0?'#'+(i+1):''},border:{display:false},title:{display:true,text:'Statement period',font:{size:10},color:'#666'}},
+      y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{font:{size:10},color:'#666',callback:v=>fmtK(v)},border:{display:false},beginAtZero:true,title:{display:true,text:'Amount (AUD $)',font:{size:10},color:'#666'}}}}});
+
+  if(p.repairs&&p.repairs.length){
+    document.getElementById('repairLog').innerHTML=p.repairs.map(r=>`<div class="repair-item"><div class="r-dot" style="background:${r.cat==='repairs'?'#ef4444':'#f59e0b'};"></div><div class="r-name">${r.name}</div><div class="r-stmt">Stmt #${r.stmt} · ${r.date}</div><span class="r-type ${r.cat==='repairs'?'rt-r':'rt-m'}">${r.cat==='repairs'?'Repair':'Maintenance'}</span><div class="r-amt">${fmt2(r.amt)}</div></div>`).join('');
+  } else {
+    document.getElementById('repairLog').innerHTML='<div class="empty-state" style="padding:24px;"><i class="ti ti-check"></i><h3>No repairs yet</h3></div>';
+  }
+}
+
+// ─── PROJECTION ──────────────────────────────────────────────────────
+function buildProjection(p) {
+  const baseAnnInc=p.rentPw*52;
+  const expR=p.statements.length?p.statements.reduce((a,r)=>a+r.exp,0)/p.statements.reduce((a,r)=>a+r.income,0):0.085;
+  const baseAnnExp=baseAnnInc*expR;
+  const yrs=Array.from({length:21},(_,i)=>2026+i);
+  const annInc=yrs.map((_,i)=>Math.round(baseAnnInc*Math.pow(1+growthRate/100,i)));
+  const annExp=yrs.map((_,i)=>Math.round(baseAnnExp*Math.pow(1+growthRate/100,i)));
+  const annNet=yrs.map((_,i)=>annInc[i]-annExp[i]);
+  let cum=0; const cumD=annNet.map(v=>{cum+=v;return cum;});
+  document.getElementById('proj-kpis').innerHTML=`
+    <div class="kpi-card"><div class="kpi-label">Base annual</div><div class="kpi-value">${fmtK(baseAnnInc)}</div><div class="kpi-sub">$${p.rentPw}/wk</div></div>
+    <div class="kpi-card"><div class="kpi-label">Year 10 net</div><div class="kpi-value" style="color:var(--green);">${fmtK(annNet[10])}</div><div class="kpi-sub kpi-pos">projected</div></div>
+    <div class="kpi-card"><div class="kpi-label">Year 20 net</div><div class="kpi-value" style="color:var(--green);">${fmtK(annNet[20])}</div><div class="kpi-sub kpi-pos">projected</div></div>
+    <div class="kpi-card"><div class="kpi-label">20yr cumulative</div><div class="kpi-value" style="color:var(--green);">${fmtK(cumD[20])}</div><div class="kpi-sub kpi-pos">total wealth</div></div>`;
+  let ds;
+  if(projType==='net') ds=[{label:'Annual net',data:annNet,borderColor:p.color,backgroundColor:p.color+'22',fill:true,tension:0.4,borderWidth:2,pointRadius:2}];
+  else if(projType==='cum') ds=[{label:'Cumulative',data:cumD,borderColor:'#22c55e',backgroundColor:'#22c55e22',fill:true,tension:0.4,borderWidth:2,pointRadius:2}];
+  else ds=[{label:'Income',data:annInc,borderColor:'#22c55e',borderWidth:2,tension:0.4,pointRadius:2,fill:false},{label:'Expenses',data:annExp,borderColor:'#ef4444',borderWidth:2,tension:0.4,pointRadius:2,fill:false,borderDash:[5,3]}];
+  destroyCharts(['projChart']);
+  const ctx=document.getElementById('projChart').getContext('2d');
+  charts.projChart=new Chart(ctx,{type:'line',data:{labels:yrs.map(String),datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtK(c.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#666',callback:(_,i)=>i%5===0?yrs[i]:''},border:{display:false},title:{display:true,text:'Year',font:{size:10},color:'#666'}},
+        y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{font:{size:10},color:'#666',callback:v=>fmtK(v)},border:{display:false},title:{display:true,text:'Amount (AUD $)',font:{size:10},color:'#666'}}}}});
+}
+
+function buildPfProjection() {
+  const plBaseAnnInc=PL.rentPw*52; const plExpR=0.088; const plBaseAnnExp=plBaseAnnInc*plExpR;
+  const hmBaseAnnInc=HM.rentPw*52; const hmExpR=0.10; const hmBaseAnnExp=hmBaseAnnInc*hmExpR;
+  const yrs=Array.from({length:21},(_,i)=>2026+i);
+  const plNet=yrs.map((_,i)=>Math.round((plBaseAnnInc-plBaseAnnExp)*Math.pow(1+pfGrowthRate/100,i)));
+  const hmNet=yrs.map((_,i)=>Math.round((hmBaseAnnInc-hmBaseAnnExp)*Math.pow(1+pfGrowthRate/100,i)));
+  const combNet=yrs.map((_,i)=>plNet[i]+hmNet[i]);
+  let cum=0; const cumD=combNet.map(v=>{cum+=v;return cum;});
+  document.getElementById('pf-y10').textContent=fmtK(combNet[10]);
+  document.getElementById('pf-y20').textContent=fmtK(combNet[20]);
+  document.getElementById('pf-cum').textContent=fmtK(cumD[20]);
+  let ds;
+  if(pfProjType==='net') ds=[{label:'Combined net',data:combNet,borderColor:'#22c55e',backgroundColor:'#22c55e22',fill:true,tension:0.4,borderWidth:2,pointRadius:2}];
+  else if(pfProjType==='cum') ds=[{label:'Cumulative',data:cumD,borderColor:'#a78bfa',backgroundColor:'#a78bfa22',fill:true,tension:0.4,borderWidth:2,pointRadius:2}];
+  else ds=[{label:'Port Lincoln',data:plNet,borderColor:'#22c55e',borderWidth:2,tension:0.4,pointRadius:2,fill:false},{label:'Horsham',data:hmNet,borderColor:'#60a5fa',borderWidth:2,tension:0.4,pointRadius:2,fill:false,borderDash:[5,3]}];
+  destroyCharts(['pfProjChart']);
+  const ctx=document.getElementById('pfProjChart').getContext('2d');
+  charts.pfProjChart=new Chart(ctx,{type:'line',data:{labels:yrs.map(String),datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtK(c.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#666',callback:(_,i)=>i%5===0?yrs[i]:''},border:{display:false},title:{display:true,text:'Year',font:{size:10},color:'#666'}},
+        y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{font:{size:10},color:'#666',callback:v=>fmtK(v)},border:{display:false},title:{display:true,text:'Amount (AUD $)',font:{size:10},color:'#666'}}}}});
+}
+
+// ─── PORTFOLIO CHARTS ────────────────────────────────────────────────
+function renderPortfolioCharts() {
+  const MONTHS=['May 25','Jun 25','Jul 25','Aug 25','Sep 25','Oct 25','Nov 25','Dec 25','Jan 26','Mar 26','Apr 26(1)','Apr 26(2)','May 26'];
+  const plInc=[8418,1040,1040,1040,1040,1040,1040,1040,1040,1040,1040,1062.85,540];
+  const plExp=[7456.31,80.06,80.08,80.08,80.08,80.08,80.08,80.08,80.08,80.08,102.08,81.82,41.58];
+  const hmInc=[0,0,0,0,0,0,0,0,0,0,1733,1733,0]; const hmExp=[0,0,0,0,0,0,0,0,0,0,346.6,173.3,0];
+  const net=MONTHS.map((_,i)=>(plInc[i]+hmInc[i])-(plExp[i]+hmExp[i]));
+  destroyCharts(['monthlyChart','yoyChart']);
+  const c1=document.getElementById('monthlyChart').getContext('2d');
+  charts.monthlyChart=new Chart(c1,{type:'bar',data:{labels:MONTHS,datasets:[
+    {label:'PL Income',data:plInc,backgroundColor:'#22c55e55',borderColor:'#22c55e',borderWidth:1.5,borderRadius:3,order:3},
+    {label:'PL Expenses',data:plExp,backgroundColor:'#22c55e22',borderColor:'#16a34a',borderWidth:1,borderDash:[],borderRadius:3,order:3},
+    {label:'HM Income',data:hmInc,backgroundColor:'#60a5fa55',borderColor:'#60a5fa',borderWidth:1.5,borderRadius:3,order:3},
+    {label:'HM Expenses',data:hmExp,backgroundColor:'#60a5fa22',borderColor:'#3b82f6',borderWidth:1,borderRadius:3,order:3},
+    {label:'Net',data:net,type:'line',borderColor:'#a78bfa',backgroundColor:'transparent',borderWidth:2.5,pointRadius:4,fill:false,tension:0.4,order:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt2(c.raw||0)}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#666',maxRotation:45},border:{display:false},title:{display:true,text:'Month / Year',font:{size:10},color:'#666'}},
+      y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{font:{size:10},color:'#666',callback:v=>fmtK(v)},border:{display:false},title:{display:true,text:'Amount (AUD $)',font:{size:10},color:'#666'}}}}});
+
+  const pl25inc=plInc.slice(0,8).reduce((a,b)=>a+b,0); const pl26inc=plInc.slice(8).reduce((a,b)=>a+b,0);
+  const pl25exp=plExp.slice(0,8).reduce((a,b)=>a+b,0); const pl26exp=plExp.slice(8).reduce((a,b)=>a+b,0);
+  const hm26inc=hmInc.reduce((a,b)=>a+b,0); const hm26exp=hmExp.reduce((a,b)=>a+b,0);
+  const c2=document.getElementById('yoyChart').getContext('2d');
+  charts.yoyChart=new Chart(c2,{type:'bar',data:{labels:['2025','2026'],datasets:[
+    {label:'PL Income',data:[pl25inc,pl26inc],backgroundColor:'#22c55e55',borderColor:'#22c55e',borderWidth:1.5,borderRadius:4},
+    {label:'PL Expenses',data:[pl25exp,pl26exp],backgroundColor:'#ef444455',borderColor:'#ef4444',borderWidth:1.5,borderRadius:4},
+    {label:'HM Income',data:[0,hm26inc],backgroundColor:'#60a5fa55',borderColor:'#60a5fa',borderWidth:1.5,borderRadius:4},
+    {label:'HM Expenses',data:[0,hm26exp],backgroundColor:'#f59e0b55',borderColor:'#f59e0b',borderWidth:1.5,borderRadius:4},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt2(c.raw||0)}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:12},color:'#666'},border:{display:false},title:{display:true,text:'Year',font:{size:10},color:'#666'}},
+      y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{font:{size:10},color:'#666',callback:v=>fmtK(v)},border:{display:false},title:{display:true,text:'Amount (AUD $)',font:{size:10},color:'#666'}}}}});
+}
+
+// ─── SYNC ────────────────────────────────────────────────────────────
+async function doSync() {
+  const dot=document.getElementById('syncDotSb'); const icon=document.getElementById('syncIconSb');
+  dot.classList.add('active'); icon.style.animation='spin 1s linear infinite';
+  document.getElementById('syncTimeSb').textContent='Syncing…';
+  document.getElementById('syncTimeTop').textContent='Syncing…';
+  await new Promise(r=>setTimeout(r,2000));
+  dot.classList.remove('active'); icon.style.animation='';
+  const now=new Date(); const t=now.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('syncTimeSb').textContent='Synced '+t;
+  document.getElementById('syncTimeTop').textContent='Last synced: '+t;
+  showToast('success','Gmail synced — Port Lincoln: 23 statements (up to date). Horsham: no new statements yet.');
+}
+
+function showToast(type,msg) {
+  const tz=document.getElementById('toastZone');
+  const t=document.createElement('div');
+  t.className='toast '+type;
+  t.innerHTML=`<i class="ti ti-${type==='success'?'check':'info-circle'}"></i>${msg}`;
+  tz.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),400);},6000);
+}
+
+// ─── ADD PROPERTY ────────────────────────────────────────────────────
+function showAddForm(){ document.getElementById('addEmpty').style.display='none'; document.getElementById('addFormEl').style.display='block'; }
+function cancelAdd(){ document.getElementById('addEmpty').style.display='flex'; document.getElementById('addFormEl').style.display='none'; }
+function saveNewProp(){
+  const addr=document.getElementById('fa-addr').value.trim();
+  const suburb=document.getElementById('fa-suburb').value.trim();
+  const state=document.getElementById('fa-state').value;
+  const rent=parseInt(document.getElementById('fa-rent').value)||400;
+  const agent=document.getElementById('fa-agent').value.trim();
+  const aname=document.getElementById('fa-aname').value.trim();
+  const aphone=document.getElementById('fa-aphone').value.trim();
+  if(!addr||!suburb||!agent){showToast('info','Please fill in address, suburb and agency name.');return;}
+  const colors=['#f59e0b','#a78bfa','#2dd4bf','#fb923c','#f472b6'];
+  const col=colors[(PROPS.length-2)%colors.length];
+  const np={id:PROPS.length,name:addr,suburb,state,agent,agentContact:aname+(aphone?' · '+aphone:''),color:col,rentPw:rent,tenant:'Pending',statements:[],repairs:[]};
+  PROPS.push(np);
+  const tabs=document.getElementById('propTabs');
+  const addBtn=document.getElementById('addPropBtn');
+  const nb=document.createElement('button');
+  nb.className='sb-prop'; nb.id='propBtn'+(PROPS.length-1);
+  nb.onclick=function(){selectProp(PROPS.length-1,this);};
+  nb.innerHTML=`<div class="sb-prop-dot" style="background:${col};"></div><div><div class="sb-prop-name">${addr}</div><div class="sb-prop-sub">${suburb}</div></div>`;
+  addBtn.parentNode.insertBefore(nb,addBtn);
+  showToast('success',`${addr}, ${suburb} added! Claude will scan Gmail for ${agent} statements next sync.`);
+  selectProp(PROPS.length-1,nb);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────
+const sty=document.createElement('style');
+sty.textContent='@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}';
+document.head.appendChild(sty);
+renderPortfolio();
+</script>
+</body>
+</html>
